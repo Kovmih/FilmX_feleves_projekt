@@ -3,122 +3,93 @@
 * **Értékelő szaktanárok:** Bencze István és ifj. Bencze István
 * **Dátum és verzió:** 2026. december 15. | Verzió: v1.0.0
 
-# FilmX – Frontend architektúra és felhasználói felület
+# FilmX – Frontend terv
 
-## 1. A frontend feladata
+## 1. Mire való a frontend?
 
-A FilmX frontend egy egyoldalas alkalmazás (SPA, Single Page Application), amely a felhasználó számára biztosítja a filmek, rendezők, színészek és regisztrált tagok keresését, a filmek fél csillagos (0,5 és 5,0 közötti, 0,5-ös lépésközű) értékelését, szöveges vélemények írását, a megnézendő lista kezelését, valamint a profil és a baráti kapcsolatok kezelését.
+A frontend az a rész, amit a felhasználó lát és használ a böngészőben. A FilmX egy filmértékelő oldal, ahol a felhasználó:
 
-A kliens felelőssége a felhasználói felület deklaratív renderelése az alkalmazásállapot alapján, a felhasználói interakciók által kiváltott aszinkron HTTP kérések indítása a REST API felé, a JSON válaszok típusbiztos feldolgozása, a kliensoldali validáció és a hibaállapotok kommunikálása. A biztonsági szempontból lényeges szabályokat (jogosultság, értéktartományok) a backend is érvényesíti, a kliensoldali ellenőrzés kizárólag a felhasználói élményt szolgálja.
+* filmeket, rendezőket, színészeket és más tagokat kereshet;
+* filmeket értékelhet 0,5 és 5 csillag között, fél csillagos lépésekkel;
+* véleményt írhat egy filmről, és felveheti a megnézendő listájára;
+* szerkesztheti a profilját (név, bemutatkozás, profilkép), és barátokat jelölhet.
 
-## 2. Technológiai elemzés
+A frontend egyoldalas alkalmazás (SPA): a lapok közötti váltáskor nem töltődik újra az egész oldal, csak a megváltozott rész frissül. Az adatokat a backendtől kéri le HTTP kérésekkel, a válasz JSON formátumú. A szabályokat (például hogy az értékelés 0,5 és 5 között legyen) a backend is ellenőrzi, a frontend ellenőrzése csak a gyorsabb visszajelzést szolgálja.
 
-**React.js.** A felület önálló, újrahasználható komponensekből épül fel, így az ismétlődő elemek (például a filmkártya a főoldalon, a keresésben és a profilon) egyetlen implementációból származnak. A deklaratív renderelés miatt a fejlesztő a felület kívánt állapotát írja le, az állapotváltozás által kiváltott újrarenderelést a React végzi. A virtuális DOM egyeztetése (reconciliation) során csak a ténylegesen megváltozott DOM-csomópontok módosulnak, ami gyors értékelésnél és gépelés közbeni szűrésnél is gyors felületet ad. Az adatfolyam egyirányú: az adat `props` útján halad a szülőtől a gyermek felé, a változásról a gyermek visszahívási függvényen (callback) értesíti a szülőt. A hook-ok (`useState`, `useEffect`, `useContext`) a függvénykomponensekben is lehetővé teszik az állapot és a mellékhatások kezelését.
+## 2. Használt technológiák és az indoklásuk
 
-**TypeScript.** A statikus típusrendszer az API szerződését (kérés- és válaszstruktúrák) fordítási időben ellenőrzi, ezért az elgépelt mezőnevek vagy a hibás típusok már fejlesztés közben kiderülnek. A kötött értékkészletű állapotokat (például a keresési fülek) unió típusok modellezik, ami kizárja az érvénytelen állapotokat.
+* **React.js:** a felületet kis, újrahasználható darabokra (komponensekre) bontja. Például a filmkártya ugyanaz a komponens a főoldalon, a keresésben és a profilon, nem kell háromszor megírni. Ha változik az adat, a React automatikusan újrarendereli (újrarajzolja) a felület érintett részét, és csak azt módosítja, ami tényleg megváltozott (virtuális DOM).
+* **TypeScript:** a JavaScript típusokkal kiegészített változata. Előre leírjuk, milyen adatokat vár egy komponens vagy egy API-válasz, így az elírásokat a szerkesztő már írás közben jelzi, nem csak futtatáskor derülnek ki.
+* **Vite:** a fejlesztői szerver és az építőeszköz, gyorsan indul, és a mentett változást azonnal megmutatja a böngészőben.
+* **React Router:** a lapok közötti navigációt kezeli újratöltés nélkül (kliensoldali routing).
 
-**Vite.** Gyors fejlesztői szervert és Hot Module Replacement funkciót biztosít, a produkciós build pedig optimalizált, kódfelosztott csomagokat állít elő. A környezeti változókat (például az API alap URL-jét) beépítve kezeli.
+Azért SPA a választás, mert a FilmX sok interakciót tartalmaz (élő keresés, csillagozás), és a React frontendet a backendtől külön tarthatjuk. Így az API később más kliens (például mobilalkalmazás) számára is használható.
 
-**React Router.** Kliensoldali routingot valósít meg a böngésző History API-ján keresztül, teljes oldalújratöltés nélkül, így az alkalmazásállapot (például a bejelentkezett felhasználó) navigáció közben megmarad.
+## 3. Hogyan kapcsolódik a backendhez?
 
-**SPA és szerveroldali renderelés.** A FilmX erősen interaktív, hitelesítéshez kötött alkalmazás, amelynél a keresőoptimalizálás másodlagos. A SPA architektúra tiszta kliens–szerver szétválasztást ad, a REST API pedig más kliens (például mobilalkalmazás) számára is újrahasználható, ezért ez az indokolt választás.
+A filmek adatait a backend kéri le a TMDB-től, így a TMDB API kulcs nem kerül a böngészőbe. A frontend három részre oszlik:
 
-## 3. Rétegezés és mappastruktúra
+* **oldalak és komponensek:** ezek jelenítik meg az adatot, hálózati hívást nem indítanak;
+* **állapotkezelés:** a hook-ok és a kontextus, ezek tartják nyilván, hogy mi töltődik, mi sikerült és mi hibás;
+* **api modulok:** csak ezekben vannak a backendhez küldött kérések, így ha egy végpont megváltozik, egy helyen kell átírni.
 
-A kliensen belül három réteget különítünk el:
+## 4. Oldalak (útvonalak)
 
-* **Megjelenítési réteg:** az oldalak és komponensek, amelyek a renderelésért és az eseménykezelésért felelnek, hálózati hívást közvetlenül nem végeznek.
-* **Állapotréteg:** az egyedi hook-ok és a kontextus, amelyek az adatbetöltés életciklusát (betöltés, siker, hiba) és a megosztott állapotot kezelik.
-* **Szolgáltatási réteg:** az `api` modulok, az egyetlen hely, ahol HTTP kérés indul. Ez elszigeteli a komponenseket az API részleteitől (útvonalak, fejlécek, hibaformátum). A film- és személyadatokat a backend kéri le a TMDB-től, így az API kulcs nem kerül a kliensre.
+* `/` főoldal;
+* `/kereses` keresés (filmek, rendezők, színészek, tagok);
+* `/film/:id` egy film adatlapja;
+* `/szemely/:id` egy színész vagy rendező adatlapja;
+* `/belepes` és `/regisztracio`;
+* `/profil`, `/megnezendo` és `/baratok`, ezekhez bejelentkezés kell.
 
-A tervezett mappastruktúra a `frontend/src` könyvtáron belül: `api` (szolgáltatási réteg), `auth` (hitelesítési kontextus és útvonalvédelem), `hooks` (egyedi hook-ok), `components` (elrendezési, kártya-, űrlap- és visszajelző komponensek), `pages` (az útvonalakhoz rendelt oldalak), `types` (közös típusdefiníciók) és `styles` (globális CSS).
+A bejelentkezést igénylő oldalakat egy védő komponens (`VedettUtvonal`) ellenőrzi: ha a felhasználó nincs bejelentkezve, átirányítja a belépési oldalra. A keresés beállításait (aktív fül, szöveg, műfaj) az URL-ben tároljuk, így a keresés linkként megosztható, a böngésző vissza gombja pedig működik.
 
+## 5. Állapotkezelés (adatok kezelése a kliensben)
 
-## 4. Állapotkezelési stratégia
+Az állapot az az adat, amitől a felület megjelenése függ. Négy fajtáját különböztetjük meg:
 
-Az állapotot eredete és élettartama szerint négy kategóriába soroljuk, és mindegyikhez a legegyszerűbb megfelelő eszközt rendeljük.
+* **Egy komponens saját adata** (például egy beírt szöveg, egy megnyitott ablak): `useState`.
+* **Az URL-ben lévő adat** (film azonosítója, keresési szűrők): React Router.
+* **Az egész alkalmazásban használt adat** (ki van bejelentkezve): `useContext`, az `AuthContext` kontextussal. Így nem kell a felhasználó adatát komponensről komponensre továbbadni.
+* **A backendtől kapott adat** (filmek, értékelések, vélemények): `useEffect` és `useState`, egy saját `useAdat` hookban összefogva.
 
-* **Lokális UI-állapot** (űrlapmező értéke, megnyitott modális ablak): `useState` a komponensben.
-* **URL-állapot** (aktív fül, szűrők, film azonosítója): React Router (`useParams`, `useSearchParams`).
-* **Globális kliensállapot** (bejelentkezett felhasználó, értesítések): `useContext` és szolgáltató komponens (`AuthContext`).
-* **Szerverállapot** (filmek, értékelések, vélemények, barátlista): egyedi `useAdat` hook, amely `useEffect` és `useState` segítségével kezeli az aszinkron betöltést.
+A backendtől érkező adat mindig három állapotban lehet: betöltés alatt, sikeresen megérkezett, vagy hibás. A felületen mindháromra van külön megjelenés. A `useEffect` akkor tölti újra az adatot, ha a figyelt érték (például a keresett szöveg) megváltozik. Ha közben újabb kérés indul, a régi válasz eldobódik, így nem írja felül az újabbat.
 
-A szerverállapotot szándékosan elkülönítjük a kliensállapottól, mert a távoli adat aszinkron, hibázhat, elavulhat, és megjelenítéséhez betöltési és hibaállapot is tartozik.
+## 6. Komponensfa
 
-**Az adatbetöltés életciklusa.** Minden aszinkron lekérdezés ugyanazt az állapotgépet követi: betöltés, majd siker vagy hiba, ahonnan a függőségek változására vagy újrapróbálásra ismét betöltés állapotba lép. A `useAdat` hook a függőségi tömb változásakor újraindítja a lekérdezést, és a mellékhatás takarító (cleanup) függvényével elveti az elavult kérések válaszát, így gyors gépelésnél nem keletkezik versenyhelyzet (race condition). A hook leválasztás után nem módosít állapotot.
+App
+└── Layout
+    ├── Fejlec
+    ├── Oldal (az aktuális útvonal szerint)
+    │   ├── Fooldal ── Hero, FilmSor ── Poszter
+    │   ├── Kereses ── FulSav, KeresoMezo, SzuroPanel,
+    │   │               TalalatLista ── FilmKartya / SzemelyKartya / TagKartya
+    │   ├── FilmOldal ── FilmReszletek ── Csillagok, ListaGomb
+    │   │                SzereploLista, VelemenyUrlap, VelemenyLista
+    │   ├── SzemelyOldal
+    │   ├── Belepes / Regisztracio
+    │   ├── Profil ── ProfilFejlec, BeallitasokUrlap, UtolsoErtekelesek
+    │   ├── Megnezendo
+    │   └── Baratok
+    ├── Lablec
+    └── Ertesites (átmeneti üzenetek)
 
-**Debounce.** A keresőmező értékét a `useKesleltetett` hook 400 ms-mal késlelteti, így a hálózati kérés csak a gépelés megszakadása után indul. Ez csökkenti a szerver és a külső API terhelését.
+A `Csillagok` komponens fél csillagot is tud: minden csillag két kattintható felből áll, a bal fele a fél, a jobb fele az egész értéket adja. Ugyanarra az értékre újra kattintva az értékelés törlődik.
 
-**Állapot felemelése és prop drilling elkerülése.** Ha két testvérkomponens ugyanazt az állapotot használja, az állapotot a legközelebbi közös szülő tartja (lifting state up). A bejelentkezett felhasználó adatát sok, egymástól távoli komponens igényli, ezért azt a `props` többszintű továbbadása helyett az `AuthContext` biztosítja.
+## 7. Reszponzivitás
 
-**Optimista frissítés.** Az értékelés leadásakor a kliens a szerver válasza előtt azonnal megjeleníti az új értékelést, majd az aszinkron `PUT` kérés hibája esetén visszaállítja az előző állapotot, és hibaüzenetet jelenít meg. Ez gyors visszajelzést ad a felhasználónak.
+A felület mobilon is használható: 800 képpont szélesség alatt a kártyák egymás alá kerülnek, a menü tördelődik, a profil elemei egymás alá rendeződnek. Az interaktív elemek billentyűzettel is elérhetők, a képeknek van alternatív szövege, és az aktuális menüpont ki van emelve.
 
-## 5. Komponensfa hierarchia
+## 8. Jelenlegi állapot és a következő lépések
 
-main
-└── BrowserRouter
-    └── AuthProvider
-        └── App (útvonaltábla)
-            └── Layout
-                ├── Fejlec
-                ├── Outlet (aktuális oldal)
-                │   ├── Fooldal
-                │   │   ├── Hero
-                │   │   └── FilmSor ── Poszter
-                │   ├── Kereses
-                │   │   ├── FulSav
-                │   │   ├── KeresoMezo
-                │   │   ├── SzuroPanel
-                │   │   ├── TalalatLista ── FilmKartya | SzemelyKartya | TagKartya
-                │   │   └── TovabbiakGomb
-                │   ├── FilmOldal
-                │   │   ├── FilmReszletek ── Csillagok, ListaGomb
-                │   │   ├── SzereploLista
-                │   │   ├── VelemenyUrlap
-                │   │   └── VelemenyLista
-                │   ├── SzemelyOldal
-                │   ├── Belepes / Regisztracio
-                │   └── VedettUtvonal
-                │       ├── Profil
-                │       │   ├── ProfilFejlec, ErtekelesEloszlas
-                │       │   ├── BeallitasokUrlap ── AvatarValaszto
-                │       │   └── UtolsoErtekelesek
-                │       ├── Megnezendo
-                │       └── Baratok
-                ├── Lablec
-                └── ToastTarolo
+Elkészült egy egyszerűsített React és TypeScript prototípus: `Fejlec`, `FilmKartya`, `Csillagok` (fél csillaggal), `SzemelyKartya` és `TagKartya` komponensekkel, valamint főoldallal, kereséssel (film, rendező, színész, tag) és profil oldallal. A prototípus a TMDB-ből tölti az adatokat, és a lapváltást egyelőre egy állapotváltozó végzi.
 
-A tervezés alapelve a felelősségek szétválasztása. Az **oldalkomponensek** (`pages`) töltik be az adatot és kezelik az állapotot, a **prezentációs komponensek** (például `FilmKartya`, `Csillagok`, `Poszter`) kizárólag `props` alapján renderelnek, saját állapotuk nincs, ezért egyszerűen tesztelhetők és újrahasználhatók. A visszajelző segédkomponensek (`Toltes`, `Spinner`, `HibaSav`, `UresAllapot`, `MegerositoModal`) több oldalon is előfordulnak.
+A tavaszi félév fő lépései:
 
-A `Csillagok` komponens a fél csillagos értékelést úgy valósítja meg, hogy minden csillag két kattintható zónából áll: a bal fél az n−0,5, a jobb fél az n értéket adja. Az aktuális értékre ismét kattintva az értékelés törlődik.
-
-
-A fülek váltásával a találati lista elemtípusa változik (`FilmKartya`, `SzemelyKartya`, `TagKartya`). A műfaj- és rendezésválasztó csak a Filmek fülön látható. A találatok lapozva érkeznek: a "További találatok betöltése" gomb a következő oldalt kéri le, és hozzáfűzi a listához. A Tagok fülön a barátgomb állapota (hozzáadás, függőben, barát) a kapcsolat státuszától függ.
-
-## 6. Vizuális visszajelzések
-
-Minden aszinkron művelethez négy állapotot tervezünk meg: betöltés, siker, üres eredmény és hiba. Az egységes megjelenítést a `Toltes` segédkomponens biztosítja.
-
-**Betöltési állapot.** Rövid, helyi betöltésnél körkörös spinner és "Betöltés..." szöveg jelenik meg `role="status"` és `aria-live` attribútummal, hogy a képernyőolvasó is jelezze. Hosszabb betöltésnél a plakátrácsban vázkártyák (skeleton) helyettesítik a végleges elemeket, ezzel elkerülhető az elrendezés hirtelen megváltozása (layout shift). Frissítésnél a korábbi tartalom megmarad, és csak a művelet gombja mutat betöltésjelzőt.
-
-**Hibaállapot.** A `HibaSav` komponens `role="alert"` szerepkörrel jeleníti meg a hibaüzenetet és egy újrapróbálás gombot. Az üzenet a státuszkód szerint különbözik: `401` esetén (lejárt munkamenet) a kliens a bejelentkezési oldalra irányít, `403` a jogosultság hiányát jelzi, `404` a nem található tartalmat, `422` a mezőhöz kötött érvénytelen bemenetet, `500` és hálózati hiba esetén pedig általános, újrapróbálható hibaüzenet jelenik meg. Egy szekció hibája nem blokkolja az oldal többi részét.
-
-**Üres állapot.** Az üres lista nem hibaként jelenik meg, hanem tájékoztató üzenettel és a következő lehetséges művelet gombjával (például a megnézendő lista üres, ezért a "Filmek böngészése" gomb jelenik meg).
-
-## 7. Űrlapkezelés és validáció
-
-Az űrlapok kontrollált komponensek: a mezők értékét a komponens állapota tartja, az `onChange` kezelő minden módosításnál frissíti, az `onSubmit` kezelő pedig a validáció után indítja az aszinkron kérést. A beküldés ideje alatt a gomb letiltott, így a duplikált beküldés kizárt.
-
-A főbb validációs szabályok: a felhasználónév kötelező, 2–30 karakter hosszú, és csak betűket, számokat és aláhúzásjelet tartalmazhat; a jelszó legalább 8 karakter, a megerősítésnek egyeznie kell vele; a bemutatkozás legfeljebb 200 karakter; a vélemény kötelező és legfeljebb 500 karakter; az értékelés a vezérlő felépítése miatt csak érvényes, 0,5-ös lépésközű érték lehet. A szerver által visszaadott mezőszintű hibákat (például foglalt felhasználónév) a kliens a megfelelő mező alatt jeleníti meg, a hibás mezőhöz `aria-invalid` és `aria-describedby` kapcsolódik.
-
-## 8. Reszponzivitás, hozzáférhetőség és teljesítmény
-
-**Reszponzivitás.** A felület CSS média lekérdezésekkel igazodik a kijelzőmérethez: 800 képpont felett többoszlopos kártyarács, vízszintes menü és háromoszlopos profilsáv jelenik meg, alatta egyoszlopos elrendezés és tördelhető menü. A plakátrácsok `auto-fill` rácsdefinícióval automatikusan alkalmazkodnak a szélességhez. A megjelenés CSS egyedi tulajdonságokra (`:root` változók) épül, így a sötét filmes téma egy helyen módosítható.
-
-## 9. Tesztelési stratégia
-
-Az egységteszteket (Vitest) a tiszta függvényekre és a validációs szabályokra írjuk. A komponenstesztek (React Testing Library) a `Csillagok` (kattintás a bal és jobb félre, törlés), a kártyák, az űrlapok és a `Toltes` állapotait ellenőrzik, a hookok (`useAdat`, `useKesleltetett`) állapotátmeneteit a `renderHook` segítségével teszteljük. Az integrációs tesztek szimulált REST API válaszokkal (Mock Service Worker) futtatják az oldalakat siker, `401` és `500` esetben..
-
-## 10. Kiindulási állapot és ütemterv
-
-A tervezést egy egyszerűsített frontend prototípus (React, TypeScript, Vite) támogatja, amely a terv egy részhalmazát igazolja: `Fejlec`, `FilmKartya`, `Csillagok` (fél csillagos értékelés), `SzemelyKartya` és `TagKartya` komponensek, valamint `Fooldal`, `Kereses` (film, rendező, színész és tag fülekkel) és `Profil` oldalak. Az állapotkezelés `useState` és `useEffect` alapú, az értékelések az `App` komponensben vannak tárolva (állapot felemelése), az adatforrás pedig a TMDB REST API aszinkron `fetch` hívásokkal. A prototípusban az oldalváltás egy állapotváltozóval és feltételes rendereléssel történik, amelyet a tervezett rendszerben a React Router vált fel.
+1. React Router bevezetése és az `api` modulok elkészítése;
+2. a nyilvános oldalak (főoldal, keresés, film és személy adatlap) a backend végpontjaira kötve;
+3. regisztráció, bejelentkezés és a védett oldalak;
+4. értékelés, megnézendő lista, vélemények és a profilbeállítások;
+5. barátkérések;
+6. a visszajelzések (megerősítő ablak, értesítések) és a hibakezelés finomítása;
+7. tesztelés és a mobilos megjelenés ellenőrzése.
