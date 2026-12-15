@@ -1,0 +1,36 @@
+:root{--hatter:#090d14;--felulet:#111925;--felulet2:#182233;--vonal:#263346;--szoveg:#e6ebf2;--halk:#8b99ad;--acel:#5f87b5;--arany:#ff9a3c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Arial,sans-serif;background:var(--hatter);color:var(--szoveg)}
+main{max-width:900px;margin:0 auto;padding:20px}
+.fejlec{padding:20px;background:#0f1622;border-bottom:1px solid var(--vonal)}
+.logo{font-size:2rem;font-weight:800;letter-spacing:.3em;text-transform:uppercase}
+.menu ul{list-style:none;display:flex;gap:30px;margin-top:10px}
+.menu a{color:var(--halk);text-decoration:none;text-transform:uppercase;letter-spacing:.08em;font-weight:600;padding-bottom:4px;border-bottom:2px solid transparent}
+.menu a:hover{color:var(--szoveg)}
+.menu a[aria-current]{color:var(--szoveg);border-bottom-color:var(--arany)}
+.cim{margin:24px 0 14px;border-left:3px solid var(--arany);padding-left:12px;text-transform:uppercase}
+.filmek{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.film-kartya{display:flex;gap:14px;align-items:center;background:var(--felulet);border:1px solid var(--vonal);border-radius:8px;padding:10px 14px}
+.mini{width:80px;height:100px;border-radius:8px;flex-shrink:0;background:var(--felulet2) center/cover no-repeat}
+.film-kartya p{color:var(--halk);font-size:.9rem}
+input{font:inherit;color:var(--szoveg);padding:9px 12px;border:1px solid var(--vonal);border-radius:6px;background:var(--felulet);width:100%;max-width:400px}
+/* Csillagok (fél csillaggal) */
+.csillag-input{display:flex;align-items:center;gap:2px;margin-top:4px}
+.csillag{position:relative;display:inline-block;width:1.2em;text-align:center;font-size:1.6rem;line-height:1.2;color:#3a475a}
+.csillag.teli{color:var(--arany)}
+.csillag.fel{background:linear-gradient(90deg,var(--arany) 50%,#3a475a 50%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.csillag button{position:absolute;top:0;bottom:0;width:50%;background:none;border:0;padding:0;cursor:pointer}
+.csillag .fel-gomb{left:0}
+.csillag .egesz-gomb{right:0}
+.csillag-input .szam{margin-left:8px;color:var(--halk);font-size:.9rem}
+
+/* Keresés fülei, személy- és tagkártyák */
+.fulek{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.fulek button{background:var(--felulet);color:var(--halk);border:1px solid var(--vonal);border-radius:20px;padding:7px 16px;font:inherit;cursor:pointer}
+.fulek button.aktiv{background:var(--arany);color:#12100c;border-color:var(--arany);font-weight:700}
+.kor{width:60px;height:60px;border-radius:50%;background:var(--felulet2);border:2px solid var(--acel);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0;background-size:cover;background-position:center}
+
+.gomb{display:inline-block;padding:4px 12px;background:transparent;color:var(--szoveg);border:1px solid var(--arany);border-radius:6px;font:inherit;font-size:.9rem;cursor:pointer}
+.gomb:hover{background:var(--arany);color:#12100c}
+
+@media(max-width:700px){.filmek{grid-template-columns:1fr}}
